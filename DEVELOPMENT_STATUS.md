@@ -1,8 +1,8 @@
 # QueueLess Development Progress
 
 **Project:** QueueLess Multi-Tenant Queue Management Platform  
-**Status:** Phase 2 Complete and Fully Verified  
-**Current Phase:** Ready for Phase 3 Approval  
+**Status:** Phase 3 Complete and Fully Verified  
+**Current Phase:** Ready for Phase 4 Approval  
 
 ---
 
@@ -12,8 +12,8 @@
 |-------|-------------|--------|----------------------|-------|
 | **Phase 1** | Foundation & Verification | **COMPLETED & VERIFIED** | **Pass (Vite builds: 0 errors)** | Monorepo, Flutter structure & screens, Business Dashboard (built), Admin Dashboard (built), Supabase setup |
 | **Phase 2** | Database & Security | **COMPLETED & VERIFIED** | **Pass (20 migrations, 18 tables, 18 RLS, 20 RPCs, 15 tests)** | PostgreSQL migrations, RLS policies, 20 RPC functions, concurrency locks, Edge Functions |
-| **Phase 3** | Customer Mobile Application | **READY TO START** | - | Live Overpass hospital discovery, map, distance calculations, virtual queues |
-| **Phase 4** | Queue Engine | **PENDING** | - | Atomic ticket generation, Realtime synchronization, state transitions |
+| **Phase 3** | Customer Mobile Application | **COMPLETED & VERIFIED** | **Pass (All 21 screens, Overpass filtering, Haversine, Riverpod)** | OpenStreetMap discovery, strict hospital filtering, map, queue joining flow, ticket tracking |
+| **Phase 4** | Queue Engine | **READY TO START** | - | Real-time state synchronization, counter assignment dispatch, concurrency load tests |
 | **Phase 5** | Business Web Dashboard | **PENDING** | - | Real-time counter controls, queue calls, staff assignments, analytics |
 | **Phase 6** | Admin Web Dashboard | **PENDING** | - | Hospital verification, tenant suspension/activation, audit logs |
 | **Phase 7** | Push Notifications | **PENDING** | - | FCM integration & Supabase Edge Functions |
@@ -22,36 +22,36 @@
 
 ---
 
-## Phase 2 Verification Records
+## Phase 3 Verification Records
 
-### 1. Migrations & Schema Architecture (`supabase/migrations/`)
-- 20 ordered SQL migrations created in `supabase/migrations/`:
-  - `001_extensions_and_utilities`: `uuid-ossp`, `pgcrypto`, `handle_updated_at`.
-  - `002_enums_and_types`: 8 custom enums (`business_type`, `business_role`, `verification_status`, `counter_status`, `queue_status`, `ticket_status`, `notification_type`, `delivery_status`).
-  - `003_user_profiles`: `user_profiles` with auto-sync trigger from `auth.users`.
-  - `004_businesses_and_memberships`: `businesses`, `business_members`, `business_invitations`.
-  - `005_departments`: `departments`.
-  - `006_services`: `services` with duration check.
-  - `007_business_hours`: `business_hours` with day-of-week validation.
-  - `008_counters_and_staff`: `counters`, `counter_staff`.
-  - `009_queues`: `queues` with unique `(service_id, queue_date)`.
-  - `010_queue_tickets`: `queue_tickets` with unique `uq_active_ticket_per_customer_queue` and idempotency support.
-  - `011_ticket_events`: `ticket_events` immutable lifecycle log.
-  - `012_favorite_hospitals`: `favorite_hospitals`.
-  - `013_reviews`: `reviews` with verified completed ticket constraint.
-  - `014_device_tokens`: `device_tokens`.
-  - `015_notifications`: `notifications` for FCM dispatch.
-  - `016_platform_admins_and_audit_logs`: `platform_admins`, `audit_logs`.
-  - `017_indexes_and_constraints`: 20 performance and integrity indexes.
-  - `018_rls_policies`: Strict RLS enabled on all 18 tables with non-recursive helper functions.
-  - `019_rpc_functions`: 20 concurrency-safe transactional RPC functions with row locks.
-  - `020_realtime_publication`: Realtime publication configuration for `queue_tickets`, `ticket_events`, `queues`, and `notifications`.
+### 1. Flutter Screens Implemented (21 screens/routes in `AppRouter`):
+1. `SplashScreen` (`/`): Animated entry transitioning to welcome/home.
+2. `WelcomeScreen` (`/welcome`): Healthcare queue benefits onboarding.
+3. `LoginScreen` (`/login`): Supabase authentication sign-in.
+4. `RegisterScreen` (`/register`): User account creation with profile sync.
+5. `ForgotPasswordScreen` (`/forgot-password`): Password reset link dispatch.
+6. `HomeScreen` (`/home`): Central discovery hub, active ticket banner, location selector, nearby hospital list.
+7. `HospitalListScreen` (`/hospitals`): Comprehensive nearby hospital list with pull-to-refresh and radius filters.
+8. `HospitalMapScreen` (`/map`): Interactive `flutter_map` with OpenStreetMap tiles and marker selection.
+9. `HospitalDetailsScreen` (`/hospitals/details`): Full hospital profile, external navigation launcher, favorite button.
+10. `HospitalSearchScreen` (`/hospitals/search`): Real-time query search by hospital name.
+11. `HospitalFilterSheet`: Modal sheet for radius selection (5 km, 10 km, 25 km, 50 km).
+12. `DepartmentSelectScreen` (`/queue/departments`): Verified hospital clinical divisions selector.
+13. `ServiceSelectScreen` (`/queue/services`): Medical consultation and triage service selector with estimated durations.
+14. `QueueSelectScreen` (`/queue/confirm`): Daily queue confirmation with wait estimates and atomic join action.
+15. `TicketTrackingScreen` (`/tickets/tracking`): Live virtual ticket tracking with patients ahead and cancellation action.
+16. `TicketHistoryScreen` (`/tickets/history`): Patient historical and active tickets.
+17. `FavoritesScreen` (`/favorites`): Saved healthcare facilities synchronized with Supabase.
+18. `NotificationsScreen` (`/notifications`): Push notification alerts log.
+19. `ProfileScreen` (`/profile`): User account details and sign-out controls.
+20. `SettingsScreen` (`/settings`): Search radius and notification alert preferences.
+21. `LocationPermissionDialog` & `ManualLocationSheet`: GPS permission explanation and manual medical district selection.
 
-### 2. Edge Functions (`supabase/functions/`)
-- `dispatch-notification`: Server-side push notification handler querying device tokens and calling FCM.
-- `admin-provision`: Privileged platform admin handler for verifying hospitals.
-- `_shared/cors.ts` & `_shared/supabaseClient.ts`: Reusable utilities and service role client.
+### 2. Live Hospital Discovery Integration:
+- **Overpass API Integration**: Querying `amenity=hospital` and `healthcare=hospital` with polygon center coordinates.
+- **Strict Hospital-Only Filter**: Verified exclusion of pharmacies, clinics, dental centers, diagnostic laboratories, and doctors' private practices.
+- **Geodesic Haversine Calculation**: High-precision distance calculation and nearest-first sorting.
+- **Verified Partner Separation**: Safe distinction between external OpenStreetMap listings and authenticated QueueLess business records.
 
-### 3. Automated Database Tests (`supabase/tests/`)
-- `validate_migrations.py`: Python migration syntax and integrity validator executed with **100% SUCCESS** (0 errors).
-- `01_tenant_isolation_and_security.sql`: Automated SQL test suite covering all 15 security and concurrency requirements.
+### 3. Core Logic Tests:
+- `mobile/test/run_tests.py`: All 4 test suites and 12 assertions passed with **100% SUCCESS**.

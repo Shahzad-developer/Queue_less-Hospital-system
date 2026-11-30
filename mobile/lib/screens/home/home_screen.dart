@@ -1,21 +1,31 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_typography.dart';
-import '../../routing/app_router.dart';
+import '../../features/location/manual_location_sheet.dart';
+import '../../providers/auth_provider.dart';
+import '../../providers/hospital_provider.dart';
+import '../../providers/location_provider.dart';
+import '../../providers/ticket_provider.dart';
+import '../../shared/widgets/hospital_card.dart';
 
-class HomeScreen extends StatefulWidget {
+class HomeScreen extends ConsumerStatefulWidget {
   const HomeScreen({super.key});
 
   @override
-  State<HomeScreen> createState() => _HomeScreenState();
+  ConsumerState<HomeScreen> createState() => _HomeScreenState();
 }
 
-class _HomeScreenState extends State<HomeScreen> {
+class _HomeScreenState extends ConsumerState<HomeScreen> {
   int _selectedIndex = 0;
 
   @override
   Widget build(BuildContext context) {
+    final locationAsync = ref.watch(locationProvider);
+    final hospitalsAsync = ref.watch(hospitalListProvider);
+    final activeTicket = ref.watch(activeTicketProvider);
+
     return Scaffold(
       appBar: AppBar(
         title: Row(
@@ -35,117 +45,203 @@ class _HomeScreenState extends State<HomeScreen> {
         actions: [
           IconButton(
             icon: const Icon(Icons.notifications_none_rounded),
-            onPressed: () {},
+            onPressed: () => context.push('/notifications'),
           ),
           IconButton(
-            icon: const Icon(Icons.settings_outlined),
-            onPressed: () => context.push(AppRouter.settings),
+            icon: const Icon(Icons.favorite_border_rounded),
+            onPressed: () => context.push('/favorites'),
           ),
         ],
       ),
-      body: SingleChildScrollView(
-        padding: const EdgeInsets.all(20.0),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            // Current Location Header Banner
-            Container(
-              padding: const EdgeInsets.all(16),
-              decoration: BoxDecoration(
-                color: AppColors.primaryLight.withOpacity(0.4),
-                borderRadius: BorderRadius.circular(16),
-                border: Border.all(color: AppColors.primaryLight),
+      body: RefreshIndicator(
+        onRefresh: () async {
+          ref.refresh(hospitalListProvider);
+          ref.refresh(userTicketsProvider);
+        },
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.all(20.0),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              // Location Banner with Selector
+              Container(
+                padding: const EdgeInsets.all(16),
+                decoration: BoxDecoration(
+                  color: AppColors.primaryLight.withOpacity(0.4),
+                  borderRadius: BorderRadius.circular(16),
+                  border: Border.all(color: AppColors.primaryLight),
+                ),
+                child: Row(
+                  children: [
+                    const Icon(Icons.my_location_rounded, color: AppColors.primary),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          const Text('Discovery Location', style: AppTypography.labelSmall),
+                          Text(
+                            locationAsync.value?.description ?? 'Detecting GPS position...',
+                            style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ],
+                      ),
+                    ),
+                    TextButton(
+                      onPressed: () {
+                        showModalBottomSheet(
+                          context: context,
+                          isScrollControlled: true,
+                          builder: (_) => ManualLocationSheet(
+                            onLocationSelected: (loc) {
+                              ref.read(locationProvider.notifier).setManualLocation(loc);
+                              ref.refresh(hospitalListProvider);
+                            },
+                          ),
+                        );
+                      },
+                      child: const Text('Change'),
+                    ),
+                  ],
+                ),
               ),
-              child: Row(
-                children: [
-                  const Icon(Icons.my_location_rounded, color: AppColors.primary),
-                  const SizedBox(width: 12),
-                  const Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
+              const SizedBox(height: 20),
+
+              // Search Bar
+              GestureDetector(
+                onTap: () => context.push('/hospitals/search'),
+                child: Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(color: AppColors.border),
+                  ),
+                  child: const Row(
+                    children: [
+                      Icon(Icons.search, color: AppColors.textMuted),
+                      SizedBox(width: 12),
+                      Text('Search hospitals nearby...', style: TextStyle(color: AppColors.textMuted, fontSize: 14)),
+                    ],
+                  ),
+                ),
+              ),
+              const SizedBox(height: 24),
+
+              // Active Virtual Ticket Banner (if user holds a waiting/called ticket)
+              if (activeTicket != null) ...[
+                const Text('Active Virtual Ticket', style: AppTypography.titleLarge),
+                const SizedBox(height: 12),
+                InkWell(
+                  onTap: () => context.push('/tickets/tracking', extra: activeTicket.id),
+                  child: Container(
+                    padding: const EdgeInsets.all(20),
+                    decoration: BoxDecoration(
+                      color: AppColors.primary,
+                      borderRadius: BorderRadius.circular(20),
+                      boxShadow: [
+                        BoxShadow(
+                          color: AppColors.primary.withOpacity(0.3),
+                          blurRadius: 10,
+                          offset: const Offset(0, 4),
+                        )
+                      ],
+                    ),
+                    child: Row(
                       children: [
-                        Text('Discovery Location', style: AppTypography.labelSmall),
-                        Text(
-                          'Detecting current GPS position...',
-                          style: TextStyle(fontWeight: FontWeight.w600, fontSize: 14),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                activeTicket.ticketNumber,
+                                style: const TextStyle(
+                                  fontSize: 32,
+                                  fontWeight: FontWeight.bold,
+                                  color: Colors.white,
+                                ),
+                              ),
+                              Text(
+                                activeTicket.hospitalName ?? 'Hospital',
+                                style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w600),
+                              ),
+                              const SizedBox(height: 4),
+                              Text(
+                                '${activeTicket.waitingAhead} patients ahead • Est. ${activeTicket.estimatedWaitMinutes} min',
+                                style: const TextStyle(color: Colors.white70, fontSize: 12),
+                              ),
+                            ],
+                          ),
                         ),
+                        const Icon(Icons.arrow_forward_ios, color: Colors.white70, size: 20),
                       ],
                     ),
                   ),
-                  TextButton(
-                    onPressed: () {},
-                    child: const Text('Change'),
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(height: 24),
-
-            // Quick Status
-            const Text('Virtual Queue Status', style: AppTypography.titleLarge),
-            const SizedBox(height: 12),
-            Container(
-              padding: const EdgeInsets.all(20),
-              decoration: BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.circular(16),
-                border: Border.all(color: AppColors.border),
-              ),
-              child: Column(
-                children: [
-                  const Icon(Icons.confirmation_number_outlined, size: 40, color: AppColors.textMuted),
-                  const SizedBox(height: 12),
-                  const Text('No Active Ticket', style: AppTypography.titleMedium),
-                  const SizedBox(height: 4),
-                  const Text(
-                    'Discover genuine hospitals nearby to join a virtual queue.',
-                    style: AppTypography.bodyMedium,
-                    textAlign: TextAlign.center,
-                  ),
-                  const SizedBox(height: 16),
-                  ElevatedButton.icon(
-                    onPressed: () {
-                      // Navigate to hospital discovery (Phase 3)
-                    },
-                    icon: const Icon(Icons.search_rounded),
-                    label: const Text('Discover Hospitals'),
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(height: 28),
-
-            // Hospital Discovery Prompt
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                const Text('Nearby Hospitals', style: AppTypography.titleLarge),
-                TextButton(
-                  onPressed: () {},
-                  child: const Text('View on Map'),
                 ),
+                const SizedBox(height: 28),
               ],
-            ),
-            const SizedBox(height: 8),
-            Container(
-              padding: const EdgeInsets.all(20),
-              decoration: BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.circular(16),
-                border: Border.all(color: AppColors.border),
+
+              // Nearby Hospitals Section Header
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  const Text('Nearby Hospitals', style: AppTypography.titleLarge),
+                  Row(
+                    children: [
+                      IconButton(
+                        icon: const Icon(Icons.map_outlined, color: AppColors.primary),
+                        onPressed: () => context.push('/map'),
+                        tooltip: 'View on Map',
+                      ),
+                      TextButton(
+                        onPressed: () => context.push('/hospitals'),
+                        child: const Text('See All'),
+                      ),
+                    ],
+                  ),
+                ],
               ),
-              child: const Center(
-                child: Padding(
-                  padding: EdgeInsets.symmetric(vertical: 16.0),
-                  child: Text(
-                    'Ready to query OpenStreetMap Overpass for genuine nearby hospitals (Phase 3).',
-                    textAlign: TextAlign.center,
-                    style: AppTypography.bodyMedium,
+              const SizedBox(height: 8),
+
+              // Hospital cards preview
+              hospitalsAsync.when(
+                loading: () => const Padding(
+                  padding: EdgeInsets.symmetric(vertical: 40),
+                  child: Center(child: CircularProgressIndicator()),
+                ),
+                error: (err, _) => Center(
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 24),
+                    child: Text('Failed to load hospitals: $err'),
                   ),
                 ),
+                data: (hospitals) {
+                  if (hospitals.isEmpty) {
+                    return const Center(
+                      child: Padding(
+                        padding: EdgeInsets.symmetric(vertical: 40),
+                        child: Text('No hospitals found in this area.'),
+                      ),
+                    );
+                  }
+
+                  return Column(
+                    children: hospitals.take(5).map((h) {
+                      return HospitalCard(
+                        hospital: h,
+                        onTap: () => context.push('/hospitals/details', extra: h),
+                        onQueueTap: h.isQueueLessRegistered
+                            ? () => context.push('/queue/departments', extra: h)
+                            : null,
+                      );
+                    }).toList(),
+                  );
+                },
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
       bottomNavigationBar: NavigationBar(
@@ -153,15 +249,18 @@ class _HomeScreenState extends State<HomeScreen> {
         onDestinationSelected: (idx) {
           setState(() => _selectedIndex = idx);
           if (idx == 1) {
-            context.push(AppRouter.profile);
+            context.push('/hospitals');
           } else if (idx == 2) {
-            context.push(AppRouter.settings);
+            context.push('/tickets/history');
+          } else if (idx == 3) {
+            context.push('/profile');
           }
         },
         destinations: const [
           NavigationDestination(icon: Icon(Icons.home_outlined), selectedIcon: Icon(Icons.home_rounded), label: 'Home'),
-          NavigationDestination(icon: Icon(Icons.person_outline), selectedIcon: Icon(Icons.person_rounded), label: 'Profile'),
-          NavigationDestination(icon: Icon(Icons.settings_outlined), selectedIcon: Icon(Icons.settings_rounded), label: 'Settings'),
+          NavigationDestination(icon: Icon(Icons.local_hospital_outlined), selectedIcon: Icon(Icons.local_hospital), label: 'Hospitals'),
+          NavigationDestination(icon: Icon(Icons.confirmation_number_outlined), selectedIcon: Icon(Icons.confirmation_number), label: 'My Tickets'),
+          NavigationDestination(icon: Icon(Icons.person_outline), selectedIcon: Icon(Icons.person), label: 'Profile'),
         ],
       ),
     );

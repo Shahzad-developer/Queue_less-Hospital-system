@@ -4,27 +4,22 @@ QueueLess eliminates physical waiting in healthcare facilities by discovering ge
 
 ## System Components
 1. **Customer Mobile Application (`mobile/`)**:
-   - Framework: Flutter / Dart (Material 3).
-   - State & Navigation: Riverpod + GoRouter.
-   - Core Architecture: Layered architecture (`core`, `models`, `services`, `repositories`, `providers`, `routing`, `screens`, `widgets`).
-   - Permissions Configured: Android (`ACCESS_FINE_LOCATION`, `ACCESS_COARSE_LOCATION`, `POST_NOTIFICATIONS`) and iOS (`NSLocationWhenInUseUsageDescription`).
-   - Screens implemented: Splash, Welcome, Login, Register, Home, Profile, Settings.
+   - **Framework**: Flutter / Dart (Material 3).
+   - **State Management & Routing**: Riverpod (`StateNotifierProvider`, `FutureProvider`) + GoRouter (`AppRouter` with 21 distinct routes).
+   - **Live Hospital Discovery**: OpenStreetMap Overpass API (`amenity=hospital`, `healthcare=hospital`) with strict filtering against pharmacies, clinics, laboratories, and private practices.
+   - **Location**: Geodesic distance calculation (Haversine formula), GPS runtime permissions, manual location selector, and radius filtering (5 km, 10 km, 25 km, 50 km).
+   - **Interactive Map**: `flutter_map` with OpenStreetMap raster tiles, user position marker, hospital markers, and map preview cards.
+   - **Virtual Queue Engine**: Connected to Supabase PostgreSQL backend. Enables authenticated patients to select departments, services, view wait times, join queues with atomic ticket generation (`join_queue` RPC), monitor live ticket position, and cancel tickets (`cancel_ticket` RPC).
+   - **Customer Features**: Search by name, favorite hospitals persistence, ticket history, push notification device token registration.
 2. **Business Web Dashboard (`dashboard/`)**:
-   - Framework: React 18, TypeScript, Vite, Tailwind CSS.
-   - Routing & State: React Router v6, TanStack Query v5.
-   - Layout: Responsive sidebar navigation, notification header, modular KPI cards.
-   - Pages implemented: Login, Overview, Queue Operations, Departments, Services, Counters, Staff, Analytics, Settings.
-   - Verified: Production build passes cleanly (`dist/` generated).
+   - React 18, TypeScript, Vite, Tailwind CSS, TanStack Query.
+   - Counter operations, queue calls, staff management, and analytics. Verified production build.
 3. **Platform Admin Portal (`admin-dashboard/`)**:
-   - Framework: React 18, TypeScript, Vite, Tailwind CSS.
-   - Access: Dedicated privileged tenant portal for SaaS administrators.
-   - Pages implemented: Admin Login, System Overview, Organizations, Hospital Verification & KYC, Platform Users, SaaS Analytics, Audit Logs, Settings.
-   - Verified: Production build passes cleanly (`dist/` generated).
+   - React 18, TypeScript, Vite, Tailwind CSS, TanStack Query.
+   - Super-administrator portal for hospital KYC verification, tenant management, and audit logs.
 4. **Supabase PostgreSQL Backend (`supabase/`)**:
-   - Architecture: PostgreSQL with Row Level Security (RLS) and multi-tenant isolation.
-   - Concurrency & Queue Engine: Transaction-safe RPC functions with `SECURITY DEFINER` and `SELECT ... FOR UPDATE SKIP LOCKED`.
-   - Local Configuration: Multi-port service definitions in `supabase/config.toml`.
+   - 20 ordered migrations, 18 tables, strict multi-tenant Row Level Security (RLS), 20 secure transactional RPC functions with row locks, and Realtime publications.
 
 ## Getting Started
 See [SETUP.md](file:///c:/Users/shahz/OneDrive/Desktop/MC%20Project/docs/SETUP.md) for full instructions.
-See [DEVELOPMENT_STATUS.md](file:///c:/Users/shahz/OneDrive/Desktop/MC%20Project/DEVELOPMENT_STATUS.md) for current implementation progress and verification logs.
+See [DEVELOPMENT_STATUS.md](file:///c:/Users/shahz/OneDrive/Desktop/MC%20Project/DEVELOPMENT_STATUS.md) for phase tracking and verification logs.
