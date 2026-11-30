@@ -5,17 +5,19 @@ import { DashboardLayout } from './layouts/DashboardLayout';
 import { LoginPage } from './pages/LoginPage';
 import { OverviewPage } from './pages/OverviewPage';
 import { QueueManagementPage } from './pages/QueueManagementPage';
+import { PatientsPage } from './pages/PatientsPage';
 import { DepartmentsPage } from './pages/DepartmentsPage';
 import { ServicesPage } from './pages/ServicesPage';
 import { CountersPage } from './pages/CountersPage';
 import { StaffPage } from './pages/StaffPage';
 import { AnalyticsPage } from './pages/AnalyticsPage';
+import { AuditLogsPage } from './pages/AuditLogsPage';
 import { SettingsPage } from './pages/SettingsPage';
 
 const queryClient = new QueryClient({
   defaultOptions: {
     queries: {
-      staleTime: 1000 * 60 * 5,
+      staleTime: 1000 * 30, // 30 seconds
       retry: 1,
     },
   },
@@ -30,11 +32,13 @@ export const App: React.FC = () => {
           <Route path="/" element={<DashboardLayout />}>
             <Route index element={<OverviewPage />} />
             <Route path="queues" element={<QueueManagementPage />} />
+            <Route path="patients" element={<PatientsPage />} />
             <Route path="departments" element={<DepartmentsPage />} />
             <Route path="services" element={<ServicesPage />} />
             <Route path="counters" element={<CountersPage />} />
             <Route path="staff" element={<StaffPage />} />
             <Route path="analytics" element={<AnalyticsPage />} />
+            <Route path="audit-logs" element={<AuditLogsPage />} />
             <Route path="settings" element={<SettingsPage />} />
           </Route>
           <Route path="*" element={<Navigate to="/" replace />} />

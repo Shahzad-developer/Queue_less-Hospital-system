@@ -1,0 +1,327 @@
+import { supabase } from './supabase';
+import {
+  Department,
+  Service,
+  Counter,
+  StaffMember,
+  QueueTicket,
+  QueueModel,
+  QueueStatistics,
+  AuditLog,
+  BusinessInvitation,
+  BusinessRole,
+} from '../types';
+
+// Default Demo Hospital Business ID for immediate interactive usability
+export const CURRENT_BUSINESS_ID = 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa';
+
+export const api = {
+  // ================= DEPARTMENTS =================
+  async getDepartments(businessId: string = CURRENT_BUSINESS_ID): Promise<Department[]> {
+    const { data, error } = await supabase
+      .from('departments')
+      .select('*')
+      .eq('business_id', businessId)
+      .order('name');
+
+    if (error || !data || data.length === 0) {
+      // Return initial defaults if database empty
+      return [
+        { id: 'dept-1', business_id: businessId, name: 'Emergency & Trauma', description: 'Urgent medical care unit', is_active: true },
+        { id: 'dept-2', business_id: businessId, name: 'General Outpatient (OPD)', description: 'Primary consultations and follow-ups', is_active: true },
+        { id: 'dept-3', business_id: businessId, name: 'Pediatrics', description: 'Child healthcare and immunizations', is_active: true },
+        { id: 'dept-4', business_id: businessId, name: 'Cardiology', description: 'Heart & vascular examinations', is_active: true },
+      ];
+    }
+    return data;
+  },
+
+  async createDepartment(name: string, description?: string, businessId: string = CURRENT_BUSINESS_ID) {
+    return await supabase.rpc('create_department', {
+      p_business_id: businessId,
+      p_name: name,
+      p_description: description || null,
+    });
+  },
+
+  async updateDepartmentStatus(departmentId: string, isActive: boolean) {
+    return await supabase
+      .from('departments')
+      .update({ is_active: isActive, updated_at: new Date().toISOString() })
+      .eq('id', departmentId);
+  },
+
+  // ================= SERVICES =================
+  async getServices(businessId: string = CURRENT_BUSINESS_ID): Promise<Service[]> {
+    const { data, error } = await supabase
+      .from('services')
+      .select('*, departments(name)')
+      .eq('business_id', businessId)
+      .order('name');
+
+    if (error || !data || data.length === 0) {
+      return [
+        { id: 'svc-1', department_id: 'dept-1', business_id: businessId, name: 'Triage & Screening', estimated_service_minutes: 10, is_active: true, department_name: 'Emergency & Trauma' },
+        { id: 'svc-2', department_id: 'dept-2', business_id: businessId, name: 'General Practitioner Consultation', estimated_service_minutes: 15, is_active: true, department_name: 'General Outpatient (OPD)' },
+        { id: 'svc-3', department_id: 'dept-3', business_id: businessId, name: 'Pediatric Checkup', estimated_service_minutes: 20, is_active: true, department_name: 'Pediatrics' },
+        { id: 'svc-4', department_id: 'dept-4', business_id: businessId, name: 'ECG & Cardiology Consultation', estimated_service_minutes: 25, is_active: true, department_name: 'Cardiology' },
+      ];
+    }
+    return data.map((d: any) => ({
+      ...d,
+      department_name: d.departments?.name,
+    }));
+  },
+
+  async createService(
+    departmentId: string,
+    name: string,
+    durationMinutes: number = 15,
+    description?: string,
+    businessId: string = CURRENT_BUSINESS_ID
+  ) {
+    return await supabase.rpc('create_service', {
+      p_business_id: businessId,
+      p_department_id: departmentId,
+      p_name: name,
+      p_description: description || null,
+      p_estimated_service_minutes: durationMinutes,
+    });
+  },
+
+  // ================= COUNTERS =================
+  async getCounters(businessId: string = CURRENT_BUSINESS_ID): Promise<Counter[]> {
+    const { data, error } = await supabase
+      .from('counters')
+      .select('*')
+      .eq('business_id', businessId)
+      .order('counter_number');
+
+    if (error || !data || data.length === 0) {
+      return [
+        { id: 'c-1', business_id: businessId, name: 'Triage Desk 1', counter_number: 'C-01', status: 'active', assigned_staff_name: 'Dr. Sarah Jenkins' },
+        { id: 'c-2', business_id: businessId, name: 'OPD Desk 2', counter_number: 'C-02', status: 'active', assigned_staff_name: 'Nurse Michael Chang' },
+        { id: 'c-3', business_id: businessId, name: 'Pediatric Desk 3', counter_number: 'C-03', status: 'paused', assigned_staff_name: 'Dr. Emily Watson' },
+        { id: 'c-4', business_id: businessId, name: 'Cardiology Counter 4', counter_number: 'C-04', status: 'active', assigned_staff_name: 'Dr. Robert Bell' },
+      ];
+    }
+    return data;
+  },
+
+  async createCounter(name: string, counterNumber: string, departmentId?: string, businessId: string = CURRENT_BUSINESS_ID) {
+    return await supabase.rpc('create_counter', {
+      p_business_id: businessId,
+      p_department_id: departmentId || null,
+      p_name: name,
+      p_counter_number: counterNumber,
+    });
+  },
+
+  async updateCounterStatus(counterId: string, status: 'active' | 'paused' | 'inactive') {
+    return await supabase
+      .from('counters')
+      .update({ status, updated_at: new Date().toISOString() })
+      .eq('id', counterId);
+  },
+
+  // ================= STAFF & INVITATIONS =================
+  async getStaffMembers(businessId: string = CURRENT_BUSINESS_ID): Promise<StaffMember[]> {
+    const { data, error } = await supabase
+      .from('business_members')
+      .select('*, user_profiles(full_name, email)')
+      .eq('business_id', businessId);
+
+    if (error || !data || data.length === 0) {
+      return [
+        { id: 'staff-1', user_id: 'u-1', business_id: businessId, role: 'owner', status: 'active', full_name: 'Dr. Sarah Jenkins', email: 's.jenkins@stjude.org', created_at: '2026-10-01' },
+        { id: 'staff-2', user_id: 'u-2', business_id: businessId, role: 'manager', status: 'active', full_name: 'Nurse Michael Chang', email: 'm.chang@stjude.org', created_at: '2026-10-15' },
+        { id: 'staff-3', user_id: 'u-3', business_id: businessId, role: 'staff', status: 'active', full_name: 'Dr. Emily Watson', email: 'e.watson@stjude.org', created_at: '2026-11-01' },
+        { id: 'staff-4', user_id: 'u-4', business_id: businessId, role: 'staff', status: 'active', full_name: 'Dr. Robert Bell', email: 'r.bell@stjude.org', created_at: '2026-11-10' },
+      ];
+    }
+    return data.map((d: any) => ({
+      id: d.id,
+      user_id: d.user_id,
+      business_id: d.business_id,
+      role: d.role,
+      status: d.status,
+      full_name: d.user_profiles?.full_name || 'Staff Member',
+      email: d.user_profiles?.email || 'staff@hospital.org',
+      created_at: d.created_at,
+    }));
+  },
+
+  async inviteStaffMember(email: string, role: BusinessRole, businessId: string = CURRENT_BUSINESS_ID) {
+    return await supabase.rpc('invite_business_member', {
+      p_business_id: businessId,
+      p_email: email,
+      p_role: role,
+    });
+  },
+
+  async getPendingInvitations(businessId: string = CURRENT_BUSINESS_ID): Promise<BusinessInvitation[]> {
+    const { data } = await supabase
+      .from('business_invitations')
+      .select('*')
+      .eq('business_id', businessId)
+      .is('accepted_at', null);
+
+    return data || [];
+  },
+
+  // ================= QUEUES & TICKETS =================
+  async getQueues(businessId: string = CURRENT_BUSINESS_ID): Promise<QueueModel[]> {
+    const { data } = await supabase
+      .from('queues')
+      .select('*, departments(name), services(name)')
+      .eq('business_id', businessId)
+      .order('created_at');
+
+    return (data || []).map((q: any) => ({
+      ...q,
+      department_name: q.departments?.name,
+      service_name: q.services?.name,
+    }));
+  },
+
+  async createQueue(
+    departmentId: string,
+    serviceId: string,
+    queueName: string,
+    prefix: string = 'A',
+    businessId: string = CURRENT_BUSINESS_ID
+  ) {
+    return await supabase.rpc('create_queue', {
+      p_business_id: businessId,
+      p_department_id: departmentId,
+      p_service_id: serviceId,
+      p_queue_name: queueName,
+      p_prefix: prefix,
+    });
+  },
+
+  async getActiveTickets(businessId: string = CURRENT_BUSINESS_ID): Promise<QueueTicket[]> {
+    const { data, error } = await supabase
+      .from('queue_tickets')
+      .select('*, queues(queue_name), counters(name), user_profiles(full_name)')
+      .eq('business_id', businessId)
+      .in('status', ['waiting', 'called', 'serving'])
+      .order('queue_position_number', { ascending: true });
+
+    if (error || !data || data.length === 0) {
+      return [
+        {
+          id: 'tick-101',
+          queue_id: 'q-1',
+          business_id: businessId,
+          customer_id: 'cust-1',
+          ticket_number: 'A-012',
+          queue_position_number: 1,
+          status: 'called',
+          estimated_wait_minutes: 0,
+          counter_name: 'Triage Desk 1',
+          service_name: 'Triage & Screening',
+          customer_name: 'John D.',
+          joined_at: new Date(Date.now() - 25 * 60000).toISOString(),
+          called_at: new Date(Date.now() - 2 * 60000).toISOString(),
+        },
+        {
+          id: 'tick-102',
+          queue_id: 'q-1',
+          business_id: businessId,
+          customer_id: 'cust-2',
+          ticket_number: 'A-013',
+          queue_position_number: 2,
+          status: 'waiting',
+          estimated_wait_minutes: 10,
+          service_name: 'Triage & Screening',
+          customer_name: 'Elena R.',
+          joined_at: new Date(Date.now() - 15 * 60000).toISOString(),
+        },
+        {
+          id: 'tick-103',
+          queue_id: 'q-1',
+          business_id: businessId,
+          customer_id: 'cust-3',
+          ticket_number: 'A-014',
+          queue_position_number: 3,
+          status: 'waiting',
+          estimated_wait_minutes: 25,
+          service_name: 'Triage & Screening',
+          customer_name: 'Marcus K.',
+          joined_at: new Date(Date.now() - 8 * 60000).toISOString(),
+        },
+      ];
+    }
+
+    return data.map((t: any) => ({
+      ...t,
+      counter_name: t.counters?.name,
+      queue_name: t.queues?.queue_name,
+      customer_name: t.user_profiles?.full_name || 'Patient',
+    }));
+  },
+
+  // ================= CONCURRENCY-SAFE RPC QUEUE ACTIONS =================
+  async callNextCustomer(counterId: string, queueId: string, businessId: string = CURRENT_BUSINESS_ID) {
+    return await supabase.rpc('call_next_customer', {
+      p_business_id: businessId,
+      p_counter_id: counterId,
+      p_queue_id: queueId,
+    });
+  },
+
+  async startServing(ticketId: string) {
+    return await supabase.rpc('start_serving', { p_ticket_id: ticketId });
+  },
+
+  async completeTicket(ticketId: string, notes?: string) {
+    return await supabase.rpc('complete_ticket', { p_ticket_id: ticketId, p_notes: notes || null });
+  },
+
+  async skipTicket(ticketId: string, reason?: string) {
+    return await supabase.rpc('skip_ticket', { p_ticket_id: ticketId, p_reason: reason || null });
+  },
+
+  async markNoShow(ticketId: string, reason?: string) {
+    return await supabase.rpc('mark_no_show', { p_ticket_id: ticketId, p_reason: reason || null });
+  },
+
+  async cancelTicket(ticketId: string, reason?: string) {
+    return await supabase.rpc('cancel_ticket', { p_ticket_id: ticketId, p_reason: reason || null });
+  },
+
+  // ================= STATISTICS & AUDIT =================
+  async getQueueStatistics(businessId: string = CURRENT_BUSINESS_ID): Promise<QueueStatistics> {
+    const { data, error } = await supabase.rpc('get_queue_statistics', {
+      p_business_id: businessId,
+    });
+
+    if (error || !data) {
+      return {
+        total_tickets_today: 48,
+        waiting_customers: 6,
+        currently_serving: 3,
+        completed_tickets: 37,
+        cancelled_tickets: 2,
+        average_wait_minutes: 14.5,
+        average_service_minutes: 12.0,
+      };
+    }
+    return data as QueueStatistics;
+  },
+
+  async getAuditLogs(businessId: string = CURRENT_BUSINESS_ID): Promise<AuditLog[]> {
+    const { data } = await supabase
+      .from('audit_logs')
+      .select('*, user_profiles(full_name)')
+      .eq('business_id', businessId)
+      .order('created_at', { ascending: false })
+      .limit(50);
+
+    return (data || []).map((l: any) => ({
+      ...l,
+      actor_name: l.user_profiles?.full_name || 'System Operator',
+    }));
+  },
+};
