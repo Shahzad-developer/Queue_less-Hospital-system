@@ -113,7 +113,7 @@ export const UsersPage: React.FC = () => {
                       {u.is_suspended ? (
                         <button
                           type="button"
-                          onClick={() => suspendMutation.mutate({ userId: u.user_id, suspend: false })}
+                          onClick={() => suspendMutation.mutate({ userId: u.id, suspend: false })}
                           className="inline-flex items-center px-2.5 py-1 rounded bg-emerald-900/50 hover:bg-emerald-800/60 text-emerald-300 font-medium"
                         >
                           <UserCheck className="h-3.5 w-3.5 mr-1" /> Restore
@@ -121,7 +121,7 @@ export const UsersPage: React.FC = () => {
                       ) : (
                         <button
                           type="button"
-                          onClick={() => suspendMutation.mutate({ userId: u.user_id, suspend: true })}
+                          onClick={() => suspendMutation.mutate({ userId: u.id, suspend: true })}
                           className="inline-flex items-center px-2.5 py-1 rounded bg-red-900/40 hover:bg-red-800/60 text-red-300 font-medium"
                         >
                           <UserX className="h-3.5 w-3.5 mr-1" /> Suspend

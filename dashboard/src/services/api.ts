@@ -13,8 +13,9 @@ import {
   DashboardNotification,
 } from '../types';
 
-// Default Demo Hospital Business ID for immediate interactive usability
+// Default Demo Hospital Business ID (used only when VITE_ENABLE_DEMO_FALLBACK=true)
 export const CURRENT_BUSINESS_ID = 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa';
+const IS_DEMO_FALLBACK = import.meta.env.VITE_ENABLE_DEMO_FALLBACK === 'true';
 
 export const api = {
   // ================= DEPARTMENTS =================
@@ -26,7 +27,7 @@ export const api = {
       .order('name');
 
     if (error || !data || data.length === 0) {
-      // Return initial defaults if database empty
+      if (!IS_DEMO_FALLBACK) return [];
       return [
         { id: 'dept-1', business_id: businessId, name: 'Emergency & Trauma', description: 'Urgent medical care unit', is_active: true },
         { id: 'dept-2', business_id: businessId, name: 'General Outpatient (OPD)', description: 'Primary consultations and follow-ups', is_active: true },
@@ -61,6 +62,7 @@ export const api = {
       .order('name');
 
     if (error || !data || data.length === 0) {
+      if (!IS_DEMO_FALLBACK) return [];
       return [
         { id: 'svc-1', department_id: 'dept-1', business_id: businessId, name: 'Triage & Screening', estimated_service_minutes: 10, is_active: true, department_name: 'Emergency & Trauma' },
         { id: 'svc-2', department_id: 'dept-2', business_id: businessId, name: 'General Practitioner Consultation', estimated_service_minutes: 15, is_active: true, department_name: 'General Outpatient (OPD)' },
@@ -99,6 +101,7 @@ export const api = {
       .order('counter_number');
 
     if (error || !data || data.length === 0) {
+      if (!IS_DEMO_FALLBACK) return [];
       return [
         { id: 'c-1', business_id: businessId, name: 'Triage Desk 1', counter_number: 'C-01', status: 'active', assigned_staff_name: 'Dr. Sarah Jenkins' },
         { id: 'c-2', business_id: businessId, name: 'OPD Desk 2', counter_number: 'C-02', status: 'active', assigned_staff_name: 'Nurse Michael Chang' },
@@ -133,6 +136,7 @@ export const api = {
       .eq('business_id', businessId);
 
     if (error || !data || data.length === 0) {
+      if (!IS_DEMO_FALLBACK) return [];
       return [
         { id: 'staff-1', user_id: 'u-1', business_id: businessId, role: 'owner', status: 'active', full_name: 'Dr. Sarah Jenkins', email: 's.jenkins@stjude.org', created_at: '2026-10-01' },
         { id: 'staff-2', user_id: 'u-2', business_id: businessId, role: 'manager', status: 'active', full_name: 'Nurse Michael Chang', email: 'm.chang@stjude.org', created_at: '2026-10-15' },
@@ -210,6 +214,7 @@ export const api = {
       .order('queue_position_number', { ascending: true });
 
     if (error || !data || data.length === 0) {
+      if (!IS_DEMO_FALLBACK) return [];
       return [
         {
           id: 'tick-101',
@@ -299,6 +304,17 @@ export const api = {
     });
 
     if (error || !data) {
+      if (!IS_DEMO_FALLBACK) {
+        return {
+          total_tickets_today: 0,
+          waiting_customers: 0,
+          currently_serving: 0,
+          completed_tickets: 0,
+          cancelled_tickets: 0,
+          average_wait_minutes: 0,
+          average_service_minutes: 0,
+        };
+      }
       return {
         total_tickets_today: 48,
         waiting_customers: 6,
@@ -310,6 +326,23 @@ export const api = {
       };
     }
     return data as QueueStatistics;
+  },
+
+  async getHospitalAnalyticsBreakdown(businessId: string = CURRENT_BUSINESS_ID, days: number = 7): Promise<{
+    daily_volume: Array<{ day: string; total: number; completed: number; cancelled: number }>;
+    department_breakdown: Array<{ name: string; value: number }>;
+  }> {
+    const { data, error } = await supabase.rpc('get_hospital_analytics_breakdown', {
+      p_business_id: businessId,
+      p_days: days,
+    });
+    if (error || !data) {
+      return { daily_volume: [], department_breakdown: [] };
+    }
+    return data as {
+      daily_volume: Array<{ day: string; total: number; completed: number; cancelled: number }>;
+      department_breakdown: Array<{ name: string; value: number }>;
+    };
   },
 
   async getAuditLogs(businessId: string = CURRENT_BUSINESS_ID): Promise<AuditLog[]> {
@@ -336,6 +369,7 @@ export const api = {
       .limit(30);
 
     if (error || !data || data.length === 0) {
+      if (!IS_DEMO_FALLBACK) return [];
       return [
         {
           id: 'notif-1',

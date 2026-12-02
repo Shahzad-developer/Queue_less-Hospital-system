@@ -11,8 +11,8 @@ def validate_migrations():
     for f in migration_files:
         print(f"  - {f}")
 
-    if len(migration_files) < 22:
-        print(f"Error: Expected at least 22 migrations, found {len(migration_files)}")
+    if len(migration_files) < 23:
+        print(f"Error: Expected at least 23 migrations, found {len(migration_files)}")
         sys.exit(1)
 
     expected_tables = [
@@ -34,7 +34,8 @@ def validate_migrations():
         'mark_all_notifications_read', 'get_unread_notification_count',
         'get_user_notification_preferences', 'update_user_notification_preferences',
         'get_platform_overview_stats', 'review_hospital_verification',
-        'admin_toggle_user_suspension', 'admin_manage_platform_admin', 'update_platform_settings'
+        'admin_toggle_user_suspension', 'admin_manage_platform_admin', 'update_platform_settings',
+        'get_hospital_analytics_breakdown'
     ]
 
     all_sql = ""

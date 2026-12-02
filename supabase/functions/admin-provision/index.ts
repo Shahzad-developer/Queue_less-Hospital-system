@@ -195,7 +195,7 @@ serve(async (req: Request) => {
           suspended_at: suspend ? new Date().toISOString() : null,
           updated_at: new Date().toISOString(),
         })
-        .eq('user_id', target_user_id);
+        .eq('id', target_user_id);
 
       if (suspErr) throw suspErr;
 
