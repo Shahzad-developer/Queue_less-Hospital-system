@@ -1,28 +1,42 @@
 import React from 'react';
-import { NavLink } from 'react-router-dom';
+import { NavLink, useNavigate } from 'react-router-dom';
 import {
   ShieldAlert,
   Building,
   CheckCircle,
   Users,
+  ShieldCheck,
   BarChart,
+  MapPin,
+  Bell,
   FileText,
   Settings,
   LogOut,
   LayoutGrid,
 } from 'lucide-react';
+import { adminApi } from '../services/adminApi';
 
 const navigation = [
-  { name: 'System Overview', href: '/', icon: LayoutGrid },
-  { name: 'Organizations', href: '/organizations', icon: Building },
-  { name: 'Hospital Verification', href: '/verifications', icon: CheckCircle },
-  { name: 'Platform Users', href: '/users', icon: Users },
-  { name: 'Platform Analytics', href: '/analytics', icon: BarChart },
+  { name: 'Overview', href: '/', icon: LayoutGrid },
+  { name: 'Hospitals', href: '/organizations', icon: Building },
+  { name: 'Verification Requests', href: '/verifications', icon: CheckCircle },
+  { name: 'Users', href: '/users', icon: Users },
+  { name: 'Administrators', href: '/administrators', icon: ShieldCheck },
+  { name: 'Analytics', href: '/analytics', icon: BarChart },
+  { name: 'Hospital Map', href: '/hospital-map', icon: MapPin },
+  { name: 'Notifications', href: '/notifications', icon: Bell },
   { name: 'Audit Logs', href: '/audit-logs', icon: FileText },
   { name: 'Platform Settings', href: '/settings', icon: Settings },
 ];
 
 export const AdminSidebar: React.FC = () => {
+  const navigate = useNavigate();
+
+  const handleLogout = async () => {
+    await adminApi.signOut();
+    navigate('/login');
+  };
+
   return (
     <aside className="w-64 bg-slate-900 border-r border-slate-800 flex flex-col h-screen fixed left-0 top-0 z-30">
       <div className="h-16 flex items-center px-6 border-b border-slate-800">
@@ -37,7 +51,7 @@ export const AdminSidebar: React.FC = () => {
         </div>
       </div>
 
-      <nav className="flex-1 px-4 py-6 space-y-1 overflow-y-auto">
+      <nav className="flex-1 px-4 py-4 space-y-1 overflow-y-auto">
         {navigation.map((item) => (
           <NavLink
             key={item.name}
@@ -51,7 +65,7 @@ export const AdminSidebar: React.FC = () => {
               }`
             }
           >
-            <item.icon className="h-5 w-5 mr-3 flex-shrink-0" />
+            <item.icon className="h-4 w-4 mr-3 flex-shrink-0" />
             {item.name}
           </NavLink>
         ))}
@@ -60,9 +74,13 @@ export const AdminSidebar: React.FC = () => {
       <div className="p-4 border-t border-slate-800">
         <div className="flex items-center justify-between text-xs text-slate-500">
           <span>Root Tenant Privileged</span>
-          <NavLink to="/login" className="text-red-400 hover:text-red-300 flex items-center">
+          <button
+            type="button"
+            onClick={handleLogout}
+            className="text-red-400 hover:text-red-300 flex items-center"
+          >
             <LogOut className="h-4 w-4 mr-1" /> Logout
-          </NavLink>
+          </button>
         </div>
       </div>
     </aside>

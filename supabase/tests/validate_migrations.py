@@ -11,8 +11,8 @@ def validate_migrations():
     for f in migration_files:
         print(f"  - {f}")
 
-    if len(migration_files) < 21:
-        print(f"Error: Expected at least 21 migrations, found {len(migration_files)}")
+    if len(migration_files) < 22:
+        print(f"Error: Expected at least 22 migrations, found {len(migration_files)}")
         sys.exit(1)
 
     expected_tables = [
@@ -20,7 +20,8 @@ def validate_migrations():
         'departments', 'services', 'business_hours', 'counters', 'counter_staff',
         'queues', 'queue_tickets', 'ticket_events', 'favorite_hospitals',
         'reviews', 'device_tokens', 'notifications', 'platform_admins', 'audit_logs',
-        'user_notification_preferences', 'notification_delivery_attempts', 'notification_templates'
+        'user_notification_preferences', 'notification_delivery_attempts', 'notification_templates',
+        'hospital_verification_requests', 'verification_documents', 'verification_reviews', 'platform_settings'
     ]
 
     expected_rpcs = [
@@ -31,7 +32,9 @@ def validate_migrations():
         'mark_no_show', 'cancel_ticket', 'pause_queue', 'resume_queue', 'get_queue_statistics',
         'register_device_token', 'remove_device_token', 'mark_notification_read',
         'mark_all_notifications_read', 'get_unread_notification_count',
-        'get_user_notification_preferences', 'update_user_notification_preferences'
+        'get_user_notification_preferences', 'update_user_notification_preferences',
+        'get_platform_overview_stats', 'review_hospital_verification',
+        'admin_toggle_user_suspension', 'admin_manage_platform_admin', 'update_platform_settings'
     ]
 
     all_sql = ""
