@@ -7,6 +7,7 @@ import '../features/hospitals/hospital_list_screen.dart';
 import '../features/hospitals/hospital_map_screen.dart';
 import '../features/hospitals/hospital_search_screen.dart';
 import '../features/notifications/notifications_screen.dart';
+import '../features/notifications/notification_preferences_screen.dart';
 import '../features/queue/department_select_screen.dart';
 import '../features/queue/queue_select_screen.dart';
 import '../features/queue/service_select_screen.dart';
@@ -116,6 +117,10 @@ class AppRouter {
       GoRoute(
         path: '/notifications',
         builder: (context, state) => const NotificationsScreen(),
+      ),
+      GoRoute(
+        path: '/notification-preferences',
+        builder: (context, state) => const NotificationPreferencesScreen(),
       ),
       GoRoute(
         path: '/profile',

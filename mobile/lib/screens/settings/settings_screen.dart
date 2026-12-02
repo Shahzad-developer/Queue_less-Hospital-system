@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 import '../../core/constants/app_constants.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_typography.dart';
+import '../../features/notifications/notification_permission_sheet.dart';
 
 class SettingsScreen extends StatefulWidget {
   const SettingsScreen({super.key});
@@ -55,6 +57,22 @@ class _SettingsScreenState extends State<SettingsScreen> {
           Card(
             child: Column(
               children: [
+                ListTile(
+                  leading: const Icon(Icons.tune_rounded, color: AppColors.primary),
+                  title: const Text('Notification Preferences'),
+                  subtitle: const Text('Customize queue, turn-called, and hospital alerts'),
+                  trailing: const Icon(Icons.chevron_right_rounded),
+                  onTap: () => context.push('/notification-preferences'),
+                ),
+                const Divider(height: 1),
+                ListTile(
+                  leading: const Icon(Icons.notifications_active_outlined, color: AppColors.primary),
+                  title: const Text('Device Push Permissions'),
+                  subtitle: const Text('Manage OS-level notification authorization'),
+                  trailing: const Icon(Icons.chevron_right_rounded),
+                  onTap: () => NotificationPermissionSheet.show(context),
+                ),
+                const Divider(height: 1),
                 SwitchListTile(
                   title: const Text('Push Notifications'),
                   subtitle: const Text('Receive alerts for ticket status changes'),

@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../models/user_profile.dart';
+import '../services/notification_service.dart';
 import '../services/supabase_service.dart';
 
 final supabaseServiceProvider = Provider<SupabaseService>((ref) {
@@ -17,6 +18,8 @@ class AuthStateNotifier extends StateNotifier<AsyncValue<UserProfile?>> {
     if (_supabaseService.isAuthenticated) {
       final profile = await _supabaseService.fetchCurrentUserProfile();
       state = AsyncValue.data(profile);
+      await NotificationService().registerDevice();
+      NotificationService().startRealtimeSubscription();
     } else {
       state = const AsyncValue.data(null);
     }
@@ -25,6 +28,8 @@ class AuthStateNotifier extends StateNotifier<AsyncValue<UserProfile?>> {
       if (data.session != null) {
         final profile = await _supabaseService.fetchCurrentUserProfile();
         state = AsyncValue.data(profile);
+        await NotificationService().registerDevice();
+        NotificationService().startRealtimeSubscription();
       } else {
         state = const AsyncValue.data(null);
       }
@@ -66,6 +71,7 @@ class AuthStateNotifier extends StateNotifier<AsyncValue<UserProfile?>> {
   }
 
   Future<void> signOut() async {
+    await NotificationService().unregisterDevice();
     await _supabaseService.signOut();
     state = const AsyncValue.data(null);
   }

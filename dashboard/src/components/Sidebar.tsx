@@ -12,6 +12,7 @@ import {
   LogOut,
   UserCheck,
   FileText,
+  Bell,
 } from 'lucide-react';
 import { BusinessRole } from '../types';
 
@@ -31,6 +32,7 @@ const navigation: NavItem[] = [
   { name: 'Counters', href: '/counters', icon: Layers, allowedRoles: ['owner', 'manager'] },
   { name: 'Staff & Roles', href: '/staff', icon: Users, allowedRoles: ['owner', 'manager'] },
   { name: 'Analytics', href: '/analytics', icon: BarChart3, allowedRoles: ['owner', 'manager'] },
+  { name: 'Notifications', href: '/notifications', icon: Bell, allowedRoles: ['owner', 'manager', 'staff'] },
   { name: 'Audit Trail', href: '/audit-logs', icon: FileText, allowedRoles: ['owner'] },
   { name: 'Hospital Settings', href: '/settings', icon: Settings, allowedRoles: ['owner'] },
 ];

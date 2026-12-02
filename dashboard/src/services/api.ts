@@ -10,6 +10,7 @@ import {
   AuditLog,
   BusinessInvitation,
   BusinessRole,
+  DashboardNotification,
 } from '../types';
 
 // Default Demo Hospital Business ID for immediate interactive usability
@@ -323,5 +324,68 @@ export const api = {
       ...l,
       actor_name: l.user_profiles?.full_name || 'System Operator',
     }));
+  },
+
+  // ================= NOTIFICATIONS =================
+  async getNotifications(businessId: string = CURRENT_BUSINESS_ID): Promise<DashboardNotification[]> {
+    const { data, error } = await supabase
+      .from('notifications')
+      .select('*')
+      .eq('business_id', businessId)
+      .order('created_at', { ascending: false })
+      .limit(30);
+
+    if (error || !data || data.length === 0) {
+      return [
+        {
+          id: 'notif-1',
+          user_id: 'staff-1',
+          business_id: businessId,
+          title: 'Queue Congestion Alert',
+          body: 'General Outpatient (OPD) waiting time exceeded 25 minutes (12 patients waiting).',
+          notification_type: 'queue_delayed',
+          delivery_status: 'delivered',
+          is_read: false,
+          priority: 'high',
+          created_at: new Date(Date.now() - 4 * 60000).toISOString(),
+        },
+        {
+          id: 'notif-2',
+          user_id: 'staff-1',
+          business_id: businessId,
+          title: 'New Queue Join — A-014',
+          body: 'Marcus K. joined Triage & Screening at position #3.',
+          notification_type: 'ticket_created',
+          delivery_status: 'delivered',
+          is_read: false,
+          priority: 'normal',
+          created_at: new Date(Date.now() - 8 * 60000).toISOString(),
+        },
+        {
+          id: 'notif-3',
+          user_id: 'staff-1',
+          business_id: businessId,
+          title: 'Counter Triage Desk 1 Active',
+          body: 'Dr. Sarah Jenkins opened Triage Desk 1 for morning shift.',
+          notification_type: 'queue_resumed',
+          delivery_status: 'delivered',
+          is_read: true,
+          priority: 'low',
+          created_at: new Date(Date.now() - 45 * 60000).toISOString(),
+        },
+      ];
+    }
+
+    return data as DashboardNotification[];
+  },
+
+  async markNotificationRead(notificationId: string) {
+    return await supabase.rpc('mark_notification_read', {
+      p_notification_id: notificationId,
+    });
+  },
+
+  async markAllNotificationsRead() {
+    return await supabase.rpc('mark_all_notifications_read');
   },
 };

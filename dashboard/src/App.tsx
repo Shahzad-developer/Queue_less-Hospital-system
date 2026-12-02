@@ -12,6 +12,7 @@ import { CountersPage } from './pages/CountersPage';
 import { StaffPage } from './pages/StaffPage';
 import { AnalyticsPage } from './pages/AnalyticsPage';
 import { AuditLogsPage } from './pages/AuditLogsPage';
+import { NotificationsPage } from './pages/NotificationsPage';
 import { SettingsPage } from './pages/SettingsPage';
 
 const queryClient = new QueryClient({
@@ -39,6 +40,7 @@ export const App: React.FC = () => {
             <Route path="staff" element={<StaffPage />} />
             <Route path="analytics" element={<AnalyticsPage />} />
             <Route path="audit-logs" element={<AuditLogsPage />} />
+            <Route path="notifications" element={<NotificationsPage />} />
             <Route path="settings" element={<SettingsPage />} />
           </Route>
           <Route path="*" element={<Navigate to="/" replace />} />

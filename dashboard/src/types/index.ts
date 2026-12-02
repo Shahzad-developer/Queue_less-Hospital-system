@@ -140,3 +140,21 @@ export interface AuditLog {
   created_at: string;
   actor_name?: string;
 }
+
+export type NotificationPriority = 'low' | 'normal' | 'high' | 'urgent';
+
+export interface DashboardNotification {
+  id: string;
+  user_id: string;
+  business_id?: string;
+  ticket_id?: string;
+  title: string;
+  body: string;
+  notification_type: string;
+  delivery_status: string;
+  is_read: boolean;
+  read_at?: string;
+  priority: NotificationPriority;
+  metadata?: Record<string, unknown>;
+  created_at: string;
+}
