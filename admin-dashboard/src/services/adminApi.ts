@@ -91,6 +91,38 @@ export const adminApi = {
     return data as HospitalRecord[];
   },
 
+  async registerHospitalFromDiscovery(input: {
+    name: string;
+    address: string;
+    city?: string;
+    country?: string;
+    latitude: number;
+    longitude: number;
+    phone?: string;
+    website?: string;
+  }) {
+    const { data: businessId, error } = await supabase.rpc('create_business', {
+      p_name: input.name,
+      p_business_type: 'hospital',
+      p_address: input.address,
+      p_latitude: input.latitude,
+      p_longitude: input.longitude,
+      p_city: input.city || null,
+      p_country: input.country || null,
+      p_phone: input.phone || null,
+      p_website: input.website || null,
+    });
+    if (error) throw error;
+
+    // Create initial pending KYC verification request (never auto-verified)
+    await supabase.from('hospital_verification_requests').insert({
+      business_id: businessId,
+      status: 'pending',
+    });
+
+    return businessId as string;
+  },
+
   async getHospitalDetails(businessId: string) {
     const [bizRes, membersRes, deptsRes, svcsRes, countersRes, queuesRes, ticketsRes] = await Promise.all([
       supabase.from('businesses').select('*').eq('id', businessId).single(),
