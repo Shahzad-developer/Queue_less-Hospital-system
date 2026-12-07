@@ -65,22 +65,46 @@ class OverpassService {
 out center body;
 ''';
 
-    try {
-      final response = await _client
-          .post(
-            Uri.parse(_endpoint),
-            body: {'data': query},
-          )
-          .timeout(AppConfig.apiTimeout);
+    const List<String> mirrors = [
+      'https://overpass-api.de/api/interpreter',
+      'https://overpass.kumi.systems/api/interpreter',
+      'https://maps.mail.ru/osm/tools/overpass/api/interpreter',
+    ];
+    final List<String> endpoints = _endpoint == AppConfig.defaultOverpassEndpoint
+        ? mirrors
+        : [_endpoint, ...mirrors];
 
-      if (response.statusCode != 200) {
+    try {
+      http.Response? successfulResponse;
+      int? lastStatus;
+
+      for (final endpoint in endpoints) {
+        try {
+          final response = await _client
+              .post(
+                Uri.parse(endpoint),
+                body: {'data': query},
+              )
+              .timeout(AppConfig.apiTimeout);
+
+          if (response.statusCode == 200) {
+            successfulResponse = response;
+            break;
+          }
+          lastStatus = response.statusCode;
+        } catch (_) {
+          // Try next Overpass mirror
+        }
+      }
+
+      if (successfulResponse == null) {
         throw OverpassApiException(
-          'Overpass API server responded with error status ${response.statusCode}.',
-          code: response.statusCode.toString(),
+          'Overpass API servers responded with error status ${lastStatus ?? 'timeout'}.',
+          code: (lastStatus ?? 502).toString(),
         );
       }
 
-      final Map<String, dynamic> jsonResponse = jsonDecode(response.body);
+      final Map<String, dynamic> jsonResponse = jsonDecode(successfulResponse.body);
       final List<dynamic>? elements = jsonResponse['elements'];
 
       if (elements == null || elements.isEmpty) {

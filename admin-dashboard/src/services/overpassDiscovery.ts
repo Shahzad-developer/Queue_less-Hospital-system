@@ -59,6 +59,12 @@ function isGenuineHospital(tags: Record<string, string>): boolean {
   return true;
 }
 
+const OVERPASS_MIRRORS = [
+  'https://overpass-api.de/api/interpreter',
+  'https://overpass.kumi.systems/api/interpreter',
+  'https://maps.mail.ru/osm/tools/overpass/api/interpreter',
+];
+
 export async function fetchNearbyRealHospitals(
   latitude: number,
   longitude: number,
@@ -76,17 +82,30 @@ export async function fetchNearbyRealHospitals(
 out center tags;
 `;
 
-  const response = await fetch('https://overpass-api.de/api/interpreter', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-    body: `data=${encodeURIComponent(query)}`,
-  });
+  let json: any = null;
+  let lastError: Error | null = null;
 
-  if (!response.ok) {
-    throw new Error(`Overpass API returned ${response.status}`);
+  for (const endpoint of OVERPASS_MIRRORS) {
+    try {
+      const response = await fetch(endpoint, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+        body: `data=${encodeURIComponent(query)}`,
+      });
+      if (!response.ok) {
+        lastError = new Error(`Overpass mirror ${endpoint} returned ${response.status}`);
+        continue;
+      }
+      json = await response.json();
+      break;
+    } catch (err) {
+      lastError = err as Error;
+    }
   }
 
-  const json = await response.json();
+  if (!json) {
+    throw lastError || new Error('All OpenStreetMap Overpass mirrors are temporarily unavailable.');
+  }
   const elements: any[] = json.elements || [];
   const seen = new Set<string>();
   const results: OsmHospital[] = [];
