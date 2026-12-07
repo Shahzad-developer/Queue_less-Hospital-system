@@ -102,7 +102,53 @@ out center qt;
   }
 
   if (!json) {
-    throw lastError || new Error('All OpenStreetMap Overpass mirrors are temporarily unavailable.');
+    // Fallback to OpenStreetMap Nominatim bounding-box search when Overpass mirrors 502/504
+    const degDelta = radiusMeters / 111320;
+    const minLon = longitude - degDelta;
+    const maxLon = longitude + degDelta;
+    const minLat = latitude - degDelta;
+    const maxLat = latitude + degDelta;
+    const nomUrl = `https://nominatim.openstreetmap.org/search?q=hospital&format=jsonv2&addressdetails=1&bounded=1&viewbox=${minLon},${maxLat},${maxLon},${minLat}&limit=30`;
+
+    const nomResp = await fetch(nomUrl, {
+      headers: { Accept: 'application/json' },
+    });
+    if (!nomResp.ok) {
+      throw lastError || new Error('All OpenStreetMap mirrors are temporarily unavailable.');
+    }
+    const nomItems: any[] = await nomResp.json();
+    const results: OsmHospital[] = [];
+    const seen = new Set<string>();
+
+    for (const item of nomItems) {
+      const name = String(item.name || item.display_name?.split(',')[0] || '').trim();
+      if (!name) continue;
+      const lower = name.toLowerCase();
+      if (EXCLUDED_KEYWORDS.some((kw) => lower.includes(kw))) continue;
+
+      const lat = Number(item.lat);
+      const lon = Number(item.lon);
+      if (Number.isNaN(lat) || Number.isNaN(lon)) continue;
+
+      const dist = calculateHaversineKm(latitude, longitude, lat, lon);
+      if (dist * 1000 > radiusMeters) continue;
+
+      const key = `${lower}_${lat.toFixed(3)}_${lon.toFixed(3)}`;
+      if (seen.has(key)) continue;
+      seen.add(key);
+
+      results.push({
+        osmId: `nominatim/${item.osm_id || item.place_id}`,
+        name,
+        address: item.display_name || 'Address via OpenStreetMap',
+        city: item.address?.city || item.address?.town,
+        country: item.address?.country,
+        latitude: lat,
+        longitude: lon,
+        distanceKm: dist,
+      });
+    }
+    return results.sort((a, b) => a.distanceKm - b.distanceKm);
   }
   const elements: any[] = json.elements || [];
   const seen = new Set<string>();
