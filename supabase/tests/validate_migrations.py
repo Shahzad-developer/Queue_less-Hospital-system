@@ -11,8 +11,8 @@ def validate_migrations():
     for f in migration_files:
         print(f"  - {f}")
 
-    if len(migration_files) < 23:
-        print(f"Error: Expected at least 23 migrations, found {len(migration_files)}")
+    if len(migration_files) < 24:
+        print(f"Error: Expected at least 24 migrations, found {len(migration_files)}")
         sys.exit(1)
 
     expected_tables = [

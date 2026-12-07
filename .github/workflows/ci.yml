@@ -1,0 +1,61 @@
+name: QueueLess CI Validation Pipeline
+
+on:
+  push:
+    branches: [master, main]
+  pull_request:
+    branches: [master, main]
+
+jobs:
+  validate-backend-and-security:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Validate SQL Migrations & RLS Coverage
+        run: python supabase/tests/validate_migrations.py
+      - name: Run Phase 4, 5, 6, 7 & 8 Security Suites
+        run: |
+          python dashboard/tests/verify_phase4.py
+          python supabase/tests/verify_phase5.py
+          python supabase/tests/verify_phase6.py
+          python supabase/tests/verify_phase7_e2e.py
+          python supabase/tests/verify_phase8_security.py
+          python mobile/test/run_tests.py
+
+  build-dashboards:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install, Audit & Build Business Dashboard
+        working-directory: dashboard
+        run: |
+          npm ci
+          npm audit --audit-level=critical
+          npm run build
+      - name: Install, Audit & Build Admin Dashboard
+        working-directory: admin-dashboard
+        run: |
+          npm ci
+          npm audit --audit-level=critical
+          npm run build
+
+  flutter-check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.24.0'
+          channel: 'stable'
+      - name: Flutter Pub Get, Analyze & Test
+        working-directory: mobile
+        run: |
+          flutter pub get
+          flutter analyze
+          flutter test

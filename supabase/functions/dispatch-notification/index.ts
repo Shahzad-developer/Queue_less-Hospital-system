@@ -82,7 +82,7 @@ async function getGoogleOAuth2Token(serviceAccount: FirebaseServiceAccount): Pro
   const cryptoKey = await crypto.subtle.importKey(
     'pkcs8',
     keyBuffer,
-    { name: 'RSASSA-PKKCS1-v1_5', hash: 'SHA-256' },
+    { name: 'RSASSA-PKCS1-v1_5', hash: 'SHA-256' },
     false,
     ['sign']
   );
@@ -120,13 +120,13 @@ serve(async (req: Request) => {
   }
 
   try {
-    // 1. Verify Request Authorization (Service Role key or internal caller)
+    // 1. Verify Request Authorization (Strict Service Role key match)
     const authHeader = req.headers.get('Authorization');
     const serviceRoleKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY');
 
-    if (!authHeader || (!authHeader.includes(serviceRoleKey || '') && !authHeader.startsWith('Bearer '))) {
+    if (!serviceRoleKey || !authHeader || authHeader !== `Bearer ${serviceRoleKey}`) {
       return new Response(
-        JSON.stringify({ error: 'Unauthorized: Privileged notification dispatch requires service credentials' }),
+        JSON.stringify({ error: 'Unauthorized: Privileged notification dispatch requires exact service-role credentials' }),
         { status: 401, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
       );
     }
