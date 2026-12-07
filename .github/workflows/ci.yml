@@ -1,10 +1,11 @@
-name: QueueLess CI Validation Pipeline
+name: QueueLess CI/CD Validation & Gated Release Pipeline
 
 on:
   push:
     branches: [master, main]
   pull_request:
     branches: [master, main]
+  workflow_dispatch:
 
 jobs:
   validate-backend-and-security:
@@ -44,6 +45,13 @@ jobs:
           npm ci
           npm audit --audit-level=critical
           npm run build
+      - name: Upload Dashboard Production Artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: queueless-web-dist
+          path: |
+            dashboard/dist
+            admin-dashboard/dist
 
   flutter-check:
     runs-on: ubuntu-latest
@@ -59,3 +67,15 @@ jobs:
           flutter pub get
           flutter analyze
           flutter test
+
+  production-release-gate:
+    needs: [validate-backend-and-security, build-dashboards, flutter-check]
+    if: github.ref == 'refs/heads/master' && github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    environment: production
+    steps:
+      - uses: actions/checkout@v4
+      - name: Production Deployment Gate
+        run: |
+          echo "Manual approval granted via GitHub Environment 'production'."
+          echo "Run protected Supabase db push, Edge Function deploy, and hosting publish here."
