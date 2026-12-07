@@ -134,6 +134,47 @@ export const adminApi = {
       status: 'pending',
     });
 
+    // Seed starter clinical departments, services, and reception counter
+    try {
+      const { data: opdDeptId } = await supabase.rpc('create_department', {
+        p_business_id: businessId,
+        p_name: 'General Outpatient (OPD)',
+        p_description: 'Primary consultations and follow-ups',
+      });
+      const { data: erDeptId } = await supabase.rpc('create_department', {
+        p_business_id: businessId,
+        p_name: 'Emergency & Triage',
+        p_description: 'Urgent medical screening and care',
+      });
+
+      if (opdDeptId) {
+        await supabase.rpc('create_service', {
+          p_business_id: businessId,
+          p_department_id: opdDeptId,
+          p_name: 'General Consultation',
+          p_description: 'Doctor outpatient visit',
+          p_estimated_service_minutes: 15,
+        });
+        await supabase.rpc('create_counter', {
+          p_business_id: businessId,
+          p_department_id: opdDeptId,
+          p_name: 'OPD Reception Desk 1',
+          p_counter_number: 'C-01',
+        });
+      }
+      if (erDeptId) {
+        await supabase.rpc('create_service', {
+          p_business_id: businessId,
+          p_department_id: erDeptId,
+          p_name: 'Triage & Screening',
+          p_description: 'Initial vital signs and priority screening',
+          p_estimated_service_minutes: 10,
+        });
+      }
+    } catch {
+      // Non-fatal: hospital admin can also configure departments/services manually
+    }
+
     return businessId as string;
   },
 

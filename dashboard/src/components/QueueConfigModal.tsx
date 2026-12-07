@@ -24,9 +24,30 @@ export const QueueConfigModal: React.FC<QueueConfigModalProps> = ({
   const [queueName, setQueueName] = useState('');
   const [prefix, setPrefix] = useState('A');
   const [loading, setLoading] = useState(false);
+  const [seeding, setSeeding] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const filteredServices = services.filter((s) => s.department_id === departmentId);
+
+  const handleSeedDefaults = async () => {
+    setSeeding(true);
+    setError(null);
+    try {
+      const { data: opdDeptId } = await api.createDepartment(
+        'General Outpatient (OPD)',
+        'Primary consultations and follow-ups'
+      );
+      if (opdDeptId) {
+        await api.createService(opdDeptId, 'General Consultation', 15, 'Doctor outpatient visit');
+        await api.createCounter('OPD Reception Desk 1', 'C-01', opdDeptId);
+      }
+      onSuccess();
+    } catch (err: any) {
+      setError(err.message || 'Failed to initialize default department and service. Make sure you are signed in.');
+    } finally {
+      setSeeding(false);
+    }
+  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -58,6 +79,20 @@ export const QueueConfigModal: React.FC<QueueConfigModalProps> = ({
         {error && (
           <div className="p-3 bg-red-50 text-red-700 text-xs rounded-lg border border-red-200">
             {error}
+          </div>
+        )}
+        {departments.length === 0 && (
+          <div className="p-3 bg-amber-50 border border-amber-200 rounded-lg text-xs text-amber-800 space-y-2">
+            <p className="font-medium">No departments or services found for this hospital yet.</p>
+            <Button
+              type="button"
+              size="sm"
+              variant="secondary"
+              disabled={seeding}
+              onClick={handleSeedDefaults}
+            >
+              {seeding ? 'Creating...' : '1-Click Setup: Add OPD Department, Service & Counter'}
+            </Button>
           </div>
         )}
         <div>
