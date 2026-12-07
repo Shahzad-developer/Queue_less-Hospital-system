@@ -61,6 +61,7 @@ function isGenuineHospital(tags: Record<string, string>): boolean {
 
 const OVERPASS_MIRRORS = [
   'https://overpass-api.de/api/interpreter',
+  'https://overpass.private.coffee/api/interpreter',
   'https://overpass.kumi.systems/api/interpreter',
   'https://maps.mail.ru/osm/tools/overpass/api/interpreter',
 ];
@@ -71,15 +72,12 @@ export async function fetchNearbyRealHospitals(
   radiusMeters: number = 10000
 ): Promise<OsmHospital[]> {
   const query = `
-[out:json][timeout:15];
+[out:json][timeout:25];
 (
-  node["amenity"="hospital"](around:${radiusMeters},${latitude},${longitude});
-  way["amenity"="hospital"](around:${radiusMeters},${latitude},${longitude});
-  relation["amenity"="hospital"](around:${radiusMeters},${latitude},${longitude});
-  node["healthcare"="hospital"](around:${radiusMeters},${latitude},${longitude});
-  way["healthcare"="hospital"](around:${radiusMeters},${latitude},${longitude});
+  nwr["amenity"="hospital"](around:${radiusMeters},${latitude},${longitude});
+  nwr["healthcare"="hospital"](around:${radiusMeters},${latitude},${longitude});
 );
-out center tags;
+out center qt;
 `;
 
   let json: any = null;

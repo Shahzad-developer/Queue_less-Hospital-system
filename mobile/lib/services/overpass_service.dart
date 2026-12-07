@@ -57,16 +57,15 @@ class OverpassService {
     final String query = '''
 [out:json][timeout:25];
 (
-  node["amenity"="hospital"](around:$radiusMeters,$latitude,$longitude);
-  way["amenity"="hospital"](around:$radiusMeters,$latitude,$longitude);
-  node["healthcare"="hospital"](around:$radiusMeters,$latitude,$longitude);
-  way["healthcare"="hospital"](around:$radiusMeters,$latitude,$longitude);
+  nwr["amenity"="hospital"](around:$radiusMeters,$latitude,$longitude);
+  nwr["healthcare"="hospital"](around:$radiusMeters,$latitude,$longitude);
 );
-out center body;
+out center qt;
 ''';
 
     const List<String> mirrors = [
       'https://overpass-api.de/api/interpreter',
+      'https://overpass.private.coffee/api/interpreter',
       'https://overpass.kumi.systems/api/interpreter',
       'https://maps.mail.ru/osm/tools/overpass/api/interpreter',
     ];
