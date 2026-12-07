@@ -101,18 +101,32 @@ export const adminApi = {
     phone?: string;
     website?: string;
   }) {
+    const baseSlug = input.name
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/^-|-$/g, '') || 'hospital';
+    const uniqueSlug = `${baseSlug}-${Date.now().toString(36)}`;
+
     const { data: businessId, error } = await supabase.rpc('create_business', {
       p_name: input.name,
+      p_slug: uniqueSlug,
       p_business_type: 'hospital',
       p_address: input.address,
       p_latitude: input.latitude,
       p_longitude: input.longitude,
-      p_city: input.city || null,
-      p_country: input.country || null,
       p_phone: input.phone || null,
+      p_email: null,
       p_website: input.website || null,
+      p_timezone: 'UTC',
     });
     if (error) throw error;
+
+    if (input.city || input.country) {
+      await supabase
+        .from('businesses')
+        .update({ city: input.city || null, country: input.country || null })
+        .eq('id', businessId);
+    }
 
     // Create initial pending KYC verification request (never auto-verified)
     await supabase.from('hospital_verification_requests').insert({

@@ -20,8 +20,8 @@ import { QueueConfigModal } from '../components/QueueConfigModal';
 
 export const QueueManagementPage: React.FC = () => {
   const queryClient = useQueryClient();
-  const [selectedCounterId, setSelectedCounterId] = useState<string>('c-1');
-  const [selectedQueueId] = useState<string>('q-1');
+  const [selectedCounterId, setSelectedCounterId] = useState<string>('');
+  const [selectedQueueId, setSelectedQueueId] = useState<string>('');
   const [searchFilter, setSearchFilter] = useState('');
   const [isQueueModalOpen, setIsQueueModalOpen] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
@@ -34,6 +34,23 @@ export const QueueManagementPage: React.FC = () => {
     queryKey: ['counters'],
     queryFn: () => api.getCounters(),
   });
+
+  const { data: queues = [] } = useQuery({
+    queryKey: ['queues'],
+    queryFn: () => api.getQueues(),
+  });
+
+  React.useEffect(() => {
+    if (!selectedCounterId && counters.length > 0) {
+      setSelectedCounterId(counters[0].id);
+    }
+  }, [counters, selectedCounterId]);
+
+  React.useEffect(() => {
+    if (!selectedQueueId && queues.length > 0) {
+      setSelectedQueueId(queues[0].id);
+    }
+  }, [queues, selectedQueueId]);
 
   const { data: departments = [] } = useQuery({
     queryKey: ['departments'],
